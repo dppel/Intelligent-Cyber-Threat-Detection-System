@@ -2,7 +2,16 @@ import sys
 import os
 from typing import Dict, Any, List, Optional
 import pandas as pd
-import requests
+
+try:
+    import streamlit as st
+    _cache_data = st.cache_data(ttl=30, show_spinner=False)
+    _cache_resource = st.cache_resource(show_spinner=False)
+except Exception:
+    def _cache_data(fn):
+        return fn
+    def _cache_resource(fn):
+        return fn
 
 # Ensure backend and root paths take precedence and dashboard/app.py never shadows backend/app
 DASHBOARD_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -19,48 +28,32 @@ from app.storage.database import (
     SessionLocal,
     SecurityLogModel,
     ThreatRankingModel,
-    ThreatIntelligenceModel,
     IncidentModel,
-    AuditLogModel,
-    ModelMetadataModel,
-    QuarantineModel
 )
 
-# Ensure tables exist even on fresh deployments
-init_db()
-from app.storage.repository import ThreatRepository
-from app.intelligence.intelligence_fusion import ThreatIntelligenceFusion
-from app.intelligence.adaptive_risk_engine import AdaptiveRiskEngine
-from app.intelligence.behavioral_drift_analysis import BehavioralDriftAnalysis
-from app.intelligence.operational_forecasting import OperationalForecasting
-from app.intelligence.intelligence_coordinator import IntelligenceCoordinator
-from app.intelligence.insight_generator import InsightGenerator
-from app.intelligence.anomaly_correlator import AnomalyCorrelator
-from app.intelligence.summary_engine import SummaryEngine
-from app.intelligence.contextual_reasoning import ContextualReasoningEngine
-from app.intelligence.operational_recommendations import OperationalRecommendations
-from app.intelligence.strategic_risk_engine import StrategicRiskEngine
-from app.explainability.advanced_shap_engine import AdvancedShapEngine
-from app.explainability.reasoning_visualizer import ReasoningVisualizer
-from app.explainability.explanation_audit import ExplanationAuditor
-from app.governance.analytics_governance import AnalyticsGovernance
-from app.governance.explanation_registry import ExplanationRegistry
-from app.governance.model_traceability import ModelTraceability
-from app.investigations.automated_workflows import AutomatedWorkflows
-from app.investigations.incident_context_builder import IncidentContextBuilder
-from app.investigations.investigation_recommender import InvestigationRecommender
-from app.orchestration.workflow_orchestrator import WorkflowOrchestrator
-from app.orchestration.event_priority_scheduler import EventPriorityScheduler
+
+@_cache_resource
+def _ensure_db_initialized() -> bool:
+    """Initializes database schema once per server process."""
+    init_db()
+    return True
+
+
+_ensure_db_initialized()
+
 
 class DashboardDataService:
     """
-    Centralized data service providing fast access to SQLite databases,
+    Centralized data service providing cached access to SQLite databases,
     trained ML models, explainability engines, and governance registries.
     """
 
     @staticmethod
+    @_cache_data
     def get_system_kpis() -> Dict[str, Any]:
         """Calculates global high-level security metrics."""
+        from app.intelligence.strategic_risk_engine import StrategicRiskEngine
+
         with SessionLocal() as db:
             total_logs = db.query(SecurityLogModel).count()
             active_threats = db.query(ThreatRankingModel).count()
@@ -89,6 +82,7 @@ class DashboardDataService:
             }
 
     @staticmethod
+    @_cache_data
     def get_security_logs(limit: int = 200, log_type: Optional[str] = None, source_ip: Optional[str] = None) -> pd.DataFrame:
         """Fetches security telemetry logs as a DataFrame."""
         with SessionLocal() as db:
@@ -97,7 +91,7 @@ class DashboardDataService:
                 query = query.filter(SecurityLogModel.log_type == log_type)
             if source_ip:
                 query = query.filter(SecurityLogModel.source_ip.like(f"%{source_ip}%"))
-            
+
             logs = query.order_by(SecurityLogModel.timestamp.desc()).limit(limit).all()
             data = [l.to_dict() for l in logs]
             if not data:
@@ -105,6 +99,7 @@ class DashboardDataService:
             return pd.DataFrame(data)
 
     @staticmethod
+    @_cache_data
     def get_ranked_threats(limit: int = 50) -> pd.DataFrame:
         """Fetches ranked threat actors with risk tiers and violation rules."""
         with SessionLocal() as db:
@@ -128,6 +123,7 @@ class DashboardDataService:
             return pd.DataFrame(data)
 
     @staticmethod
+    @_cache_data
     def get_target_ips() -> List[str]:
         """Returns list of unique IPs with threat profiles."""
         with SessionLocal() as db:
@@ -135,47 +131,68 @@ class DashboardDataService:
             return ips if ips else ["192.168.1.100", "192.168.1.50"]
 
     @staticmethod
+    @_cache_data
     def get_host_fusion(source_ip: str) -> Dict[str, Any]:
         """Calculates multi-source intelligence fusion metrics."""
+        from app.intelligence.intelligence_fusion import ThreatIntelligenceFusion
+
         with SessionLocal() as db:
             return ThreatIntelligenceFusion.fuse_intelligence(db, source_ip)
 
     @staticmethod
+    @_cache_data
     def get_host_adaptive_risk(source_ip: str) -> Dict[str, Any]:
         """Calculates adaptive risk progression."""
+        from app.intelligence.adaptive_risk_engine import AdaptiveRiskEngine
+
         with SessionLocal() as db:
             return AdaptiveRiskEngine.calculate_adaptive_risk(db, source_ip)
 
     @staticmethod
+    @_cache_data
     def get_host_behavioral_drift(source_ip: str) -> Dict[str, Any]:
         """Evaluates behavioral drift over rolling timeframes."""
+        from app.intelligence.behavioral_drift_analysis import BehavioralDriftAnalysis
+
         with SessionLocal() as db:
             return BehavioralDriftAnalysis.analyze_drift(db, source_ip)
 
     @staticmethod
+    @_cache_data
     def get_host_forecasting(source_ip: str) -> Dict[str, Any]:
         """Computes 24-hour threat velocity forecasts."""
+        from app.intelligence.operational_forecasting import OperationalForecasting
+
         with SessionLocal() as db:
             return OperationalForecasting.forecast_trends(db, source_ip)
 
     @staticmethod
+    @_cache_data
     def get_host_shap_attributions(source_ip: str) -> Dict[str, Any]:
         """Fetches SHAP feature impacts with caching & compliance logging."""
+        from app.explainability.advanced_shap_engine import AdvancedShapEngine
+
         with SessionLocal() as db:
             return AdvancedShapEngine.compute_shap_attributions(db, source_ip)
 
     @staticmethod
     def get_host_reasoning_statements(shap_values: Dict[str, float]) -> List[Dict[str, Any]]:
         """Generates expressive natural language cyber statements."""
+        from app.explainability.reasoning_visualizer import ReasoningVisualizer
+
         return ReasoningVisualizer.generate_expressive_statements(shap_values)
 
     @staticmethod
+    @_cache_data
     def get_host_audit(source_ip: str) -> Dict[str, Any]:
         """Audits model explanations against bounds."""
+        from app.explainability.explanation_audit import ExplanationAuditor
+
         with SessionLocal() as db:
             return ExplanationAuditor.audit_host_explanation(db, source_ip)
 
     @staticmethod
+    @_cache_data
     def get_incidents_list() -> List[Dict[str, Any]]:
         """Fetches active SOC incidents."""
         with SessionLocal() as db:
@@ -183,54 +200,81 @@ class DashboardDataService:
             return [i.to_dict() for i in incidents]
 
     @staticmethod
+    @_cache_data
     def get_playbook_workflow(incident_id: int) -> Dict[str, Any]:
         """Fetches automated playbook steps for an incident."""
+        from app.investigations.automated_workflows import AutomatedWorkflows
+
         with SessionLocal() as db:
             return AutomatedWorkflows.generate_playbook(db, incident_id)
 
     @staticmethod
+    @_cache_data
     def get_operational_recommendations(source_ip: str) -> List[Dict[str, Any]]:
         """Returns priority action checklists for an IP."""
+        from app.intelligence.operational_recommendations import OperationalRecommendations
+
         with SessionLocal() as db:
             return OperationalRecommendations.generate_recommendations(db, source_ip)
 
     @staticmethod
+    @_cache_data
     def get_governance_summary() -> Dict[str, Any]:
         """Returns governance and compliance summary."""
+        from app.governance.analytics_governance import AnalyticsGovernance
+
         with SessionLocal() as db:
             return AnalyticsGovernance.get_governance_summary(db)
 
     @staticmethod
+    @_cache_data
     def get_model_traceability() -> Dict[str, Any]:
         """Returns active model version, hyperparameters, and features."""
+        from app.governance.model_traceability import ModelTraceability
+
         with SessionLocal() as db:
             return ModelTraceability.get_active_model_trace(db)
 
     @staticmethod
+    @_cache_data
     def get_explanation_audit_trail(limit: int = 50) -> List[Dict[str, Any]]:
         """Fetches archived explanation registry entries."""
+        from app.governance.explanation_registry import ExplanationRegistry
+
         with SessionLocal() as db:
             return ExplanationRegistry.fetch_explanation_registry_logs(db, limit)
 
     @staticmethod
+    @_cache_data
     def get_governance_notifications(limit: int = 30) -> List[Dict[str, Any]]:
         """Fetches active retraining & drift alerts."""
+        from app.orchestration.workflow_orchestrator import WorkflowOrchestrator
+
         return WorkflowOrchestrator.get_all_notifications(limit)
 
     @staticmethod
+    @_cache_data
     def get_attack_campaigns() -> List[Dict[str, Any]]:
         """Correlates anomalies into campaigns."""
+        from app.intelligence.anomaly_correlator import AnomalyCorrelator
+
         with SessionLocal() as db:
             return AnomalyCorrelator.correlate_anomalies(db)
 
     @staticmethod
+    @_cache_data
     def get_security_insights() -> List[Dict[str, Any]]:
         """Generates proactive security highlights."""
+        from app.intelligence.insight_generator import InsightGenerator
+
         with SessionLocal() as db:
             return InsightGenerator.generate_global_insights(db)
 
     @staticmethod
+    @_cache_data
     def generate_analyst_report(source_ip: str) -> Dict[str, Any]:
         """Compiles analyst markdown report."""
+        from app.intelligence.summary_engine import SummaryEngine
+
         with SessionLocal() as db:
             return SummaryEngine.generate_analyst_report(db, source_ip)

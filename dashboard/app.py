@@ -20,18 +20,8 @@ for _p in (BASE_DIR, BACKEND_DIR):
         sys.path.remove(_p)
     sys.path.insert(0, _p)
 
-from dashboard.theme import apply_cyberpunk_theme, COLOR_CYAN, COLOR_PINK
+from dashboard.theme import apply_cyberpunk_theme
 from dashboard.data_service import DashboardDataService
-
-# Import tab views
-from dashboard.components.overview import render_overview_tab
-from dashboard.components.anomalies import render_anomalies_tab
-from dashboard.components.threats import render_threats_tab
-from dashboard.components.explainability import render_explainability_tab
-from dashboard.components.investigations import render_investigations_tab
-from dashboard.components.forecasting import render_forecasting_tab
-from dashboard.components.governance import render_governance_tab
-from dashboard.components.reports import render_reports_tab
 
 # Apply styling
 apply_cyberpunk_theme()
@@ -50,7 +40,7 @@ with st.sidebar:
     # Global IP Selection
     target_ips = DashboardDataService.get_target_ips()
     default_ip = "192.168.1.100" if "192.168.1.100" in target_ips else (target_ips[0] if target_ips else "192.168.1.100")
-    
+
     st.markdown('<strong style="font-size: 11px; color: #94A3B8; letter-spacing: 0.8px;">TARGET TRIAGE HOST IP</strong>', unsafe_allow_html=True)
     selected_ip = st.selectbox(
         label="Select Target IP",
@@ -79,6 +69,11 @@ with st.sidebar:
     )
 
     st.markdown("---")
+    if st.button("🔄 Refresh Data Cache", use_container_width=True):
+        st.cache_data.clear()
+        st.rerun()
+
+    st.markdown("---")
     active_model = DashboardDataService.get_model_traceability()
     st.markdown(f"""
     <div style="padding: 10px; background: rgba(17, 24, 39, 0.6); border-radius: 8px; border: 1px solid #1E293B; font-size: 11px;">
@@ -89,20 +84,28 @@ with st.sidebar:
     </div>
     """, unsafe_allow_html=True)
 
-# Main Screen Routing
+# Lazy-load only the active tab module for faster startup and reruns
 if "Command Center" in nav_choice:
+    from dashboard.components.overview import render_overview_tab
     render_overview_tab()
 elif "Anomaly Detection" in nav_choice:
+    from dashboard.components.anomalies import render_anomalies_tab
     render_anomalies_tab()
 elif "Threat Intelligence" in nav_choice:
+    from dashboard.components.threats import render_threats_tab
     render_threats_tab(selected_ip)
 elif "Explainable AI" in nav_choice:
+    from dashboard.components.explainability import render_explainability_tab
     render_explainability_tab(selected_ip)
 elif "Incident Playbooks" in nav_choice:
+    from dashboard.components.investigations import render_investigations_tab
     render_investigations_tab(selected_ip)
 elif "Forecasting" in nav_choice:
+    from dashboard.components.forecasting import render_forecasting_tab
     render_forecasting_tab(selected_ip)
 elif "Algorithmic Governance" in nav_choice:
+    from dashboard.components.governance import render_governance_tab
     render_governance_tab()
 elif "Executive Reports" in nav_choice:
+    from dashboard.components.reports import render_reports_tab
     render_reports_tab(selected_ip)
