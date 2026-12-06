@@ -4,15 +4,18 @@ from typing import Dict, Any, List, Optional
 import pandas as pd
 import requests
 
-# Ensure backend and root paths are available
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Ensure backend and root paths take precedence and dashboard/app.py never shadows backend/app
+DASHBOARD_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.dirname(DASHBOARD_DIR)
 BACKEND_DIR = os.path.join(BASE_DIR, "backend")
-if BACKEND_DIR not in sys.path:
-    sys.path.insert(0, BACKEND_DIR)
-if BASE_DIR not in sys.path:
-    sys.path.insert(0, BASE_DIR)
+sys.path = [p for p in sys.path if os.path.abspath(p) != os.path.abspath(DASHBOARD_DIR)]
+for _p in (BASE_DIR, BACKEND_DIR):
+    if _p in sys.path:
+        sys.path.remove(_p)
+    sys.path.insert(0, _p)
 
 from app.storage.database import (
+    init_db,
     SessionLocal,
     SecurityLogModel,
     ThreatRankingModel,
@@ -22,6 +25,9 @@ from app.storage.database import (
     ModelMetadataModel,
     QuarantineModel
 )
+
+# Ensure tables exist even on fresh deployments
+init_db()
 from app.storage.repository import ThreatRepository
 from app.intelligence.intelligence_fusion import ThreatIntelligenceFusion
 from app.intelligence.adaptive_risk_engine import AdaptiveRiskEngine
@@ -117,7 +123,7 @@ class DashboardDataService:
                     "net_confidence": round(t.net_confidence or 0.0, 3),
                     "rules_triggered": len(rules),
                     "rules_list": ", ".join(rules),
-                    "analyzed_at": t.analyzed_at
+                    "analyzed_at": getattr(t, "updated_at", getattr(t, "created_at", None))
                 })
             return pd.DataFrame(data)
 

@@ -9,21 +9,26 @@ from dotenv import load_dotenv
 # Load environment configuration
 load_dotenv()
 
+BACKEND_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
 DATABASE_URL = os.getenv("DATABASE_URL")
 
 # Resolve database URL and ensure parent directories exist
 if not DATABASE_URL:
-    DB_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "data"))
+    DB_DIR = os.path.join(BACKEND_ROOT, "data")
     os.makedirs(DB_DIR, exist_ok=True)
     DB_PATH = os.path.join(DB_DIR, "threat_system.db")
     DATABASE_URL = f"sqlite:///{DB_PATH}"
 else:
-    # If SQLite path is specified, auto-create directories
+    # If SQLite path is specified, resolve relative paths against backend root
     if DATABASE_URL.startswith("sqlite:///"):
-        relative_path = DATABASE_URL.replace("sqlite:///", "")
-        parent_dir = os.path.dirname(relative_path)
-        if parent_dir:
-            os.makedirs(parent_dir, exist_ok=True)
+        raw_path = DATABASE_URL.replace("sqlite:///", "", 1)
+        if raw_path != ":memory:":
+            if not os.path.isabs(raw_path):
+                raw_path = os.path.abspath(os.path.join(BACKEND_ROOT, raw_path))
+                DATABASE_URL = f"sqlite:///{raw_path}"
+            parent_dir = os.path.dirname(raw_path)
+            if parent_dir:
+                os.makedirs(parent_dir, exist_ok=True)
 
 
 # SQLAlchemy engine & session factory

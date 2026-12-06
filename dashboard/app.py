@@ -10,13 +10,15 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Ensure backend and root paths are in sys.path
-BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Ensure backend and root paths take precedence and dashboard/app.py never shadows backend/app
+DASHBOARD_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.dirname(DASHBOARD_DIR)
 BACKEND_DIR = os.path.join(BASE_DIR, "backend")
-if BACKEND_DIR not in sys.path:
-    sys.path.insert(0, BACKEND_DIR)
-if BASE_DIR not in sys.path:
-    sys.path.insert(0, BASE_DIR)
+sys.path = [p for p in sys.path if os.path.abspath(p) != os.path.abspath(DASHBOARD_DIR)]
+for _p in (BASE_DIR, BACKEND_DIR):
+    if _p in sys.path:
+        sys.path.remove(_p)
+    sys.path.insert(0, _p)
 
 from dashboard.theme import apply_cyberpunk_theme, COLOR_CYAN, COLOR_PINK
 from dashboard.data_service import DashboardDataService
