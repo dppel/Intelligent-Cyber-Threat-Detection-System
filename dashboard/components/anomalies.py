@@ -3,7 +3,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import pandas as pd
 from dashboard.theme import (
-    COLOR_CYAN, COLOR_PINK, COLOR_ORANGE, COLOR_BLUE, COLOR_GREEN,
+    COLOR_CYAN, COLOR_PINK, COLOR_ORANGE, COLOR_PURPLE, COLOR_BLUE, COLOR_GREEN,
     COLOR_BORDER, COLOR_TEXT, COLOR_MUTED, create_cyber_figure
 )
 from dashboard.data_service import DashboardDataService
@@ -37,7 +37,11 @@ def render_anomalies_tab():
 
     with chart_col1:
         st.markdown('<h4 class="cyber-font">NETWORK FLOW VOLUME DISTRIBUTION</h4>', unsafe_allow_html=True)
-        net_logs = logs_df[logs_df['log_type'] == 'network']
+        net_logs = logs_df[logs_df['log_type'] == 'network'].copy()
+        if not net_logs.empty and 'bytes_sent' in net_logs.columns and 'dest_port' in net_logs.columns:
+            net_logs = net_logs.dropna(subset=['dest_port', 'bytes_sent'])
+            net_logs['bytes_sent'] = pd.to_numeric(net_logs['bytes_sent'], errors='coerce')
+            net_logs = net_logs[net_logs['bytes_sent'] > 0]
         if not net_logs.empty and 'bytes_sent' in net_logs.columns and 'dest_port' in net_logs.columns:
             fig_scatter = px.scatter(
                 net_logs,

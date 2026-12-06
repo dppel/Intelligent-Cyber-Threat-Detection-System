@@ -201,12 +201,42 @@ class DashboardDataService:
 
     @staticmethod
     @_cache_data
-    def get_playbook_workflow(incident_id: int) -> Dict[str, Any]:
+    def get_playbook_workflow(incident_id: int, source_ip: str = "192.168.1.100") -> Dict[str, Any]:
         """Fetches automated playbook steps for an incident."""
         from app.investigations.automated_workflows import AutomatedWorkflows
 
         with SessionLocal() as db:
-            return AutomatedWorkflows.generate_playbook(db, incident_id)
+            incident = db.query(IncidentModel).filter(IncidentModel.id == incident_id).first()
+            target_ip = incident.source_ip if incident and incident.source_ip else source_ip
+            playbook_type = "compromised_credential"
+            if incident and incident.title:
+                title_lower = incident.title.lower()
+                if "scan" in title_lower or "recon" in title_lower:
+                    playbook_type = "reconnaissance_audit"
+                elif "exfil" in title_lower or "volume" in title_lower:
+                    playbook_type = "exfiltration_containment"
+
+        raw = AutomatedWorkflows.get_playbook_workflow(playbook_type, target_ip)
+        normalized_phases = []
+        for idx, step in enumerate(raw.get("phases", [])):
+            action_text = step.get("action", f"Step {idx + 1}")
+            details_text = step.get("details", "")
+            assignee = step.get("assignee", "SOC Automation")
+            normalized_phases.append({
+                "phase": f"Step {step.get('step', idx + 1)}: {action_text}",
+                "status": step.get("status", "Pending"),
+                "actions": [
+                    f"{action_text} ({assignee})",
+                    details_text
+                ] if details_text else [f"{action_text} ({assignee})"]
+            })
+
+        return {
+            "name": raw.get("name", "Automated Incident Response Playbook"),
+            "trigger_reason": raw.get("trigger_reason", ""),
+            "source_ip": target_ip,
+            "phases": normalized_phases
+        }
 
     @staticmethod
     @_cache_data

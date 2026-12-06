@@ -82,16 +82,17 @@ def render_threats_tab(selected_ip: str):
         insights = DashboardDataService.get_security_insights()
         if insights:
             for item in insights[:4]:
-                st.markdown(f"""
-                <div style="background: rgba(17, 24, 39, 0.6); border: 1px solid {COLOR_BORDER}; border-radius: 8px; padding: 12px; margin-bottom: 8px;">
-                    <div style="font-size: 11px; color: {COLOR_PINK if item.get('priority') == 'High' else COLOR_CYAN}; font-weight: bold;">
-                        {item.get('title', 'Security Alert').upper()}
-                    </div>
-                    <div style="font-size: 12px; color: {COLOR_TEXT}; margin-top: 4px;">
-                        {item.get('message', item.get('insight', ''))}
-                    </div>
-                </div>
-                """, unsafe_allow_html=True)
+                title_color = COLOR_PINK if item.get('priority') == 'High' else COLOR_CYAN
+                title_text = item.get('title', 'Security Alert').upper()
+                msg_text = item.get('message', item.get('insight', ''))
+                html_card = (
+                    f'<div style="background: rgba(17, 24, 39, 0.6); border: 1px solid {COLOR_BORDER}; '
+                    f'border-radius: 8px; padding: 12px; margin-bottom: 8px;">'
+                    f'<div style="font-size: 11px; color: {title_color}; font-weight: bold;">{title_text}</div>'
+                    f'<div style="font-size: 12px; color: {COLOR_TEXT}; margin-top: 4px;">{msg_text}</div>'
+                    f'</div>'
+                )
+                st.markdown(html_card, unsafe_allow_html=True)
         else:
             st.info("No proactive highlights generated for current window.")
 

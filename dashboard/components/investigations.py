@@ -41,7 +41,7 @@ def render_investigations_tab(selected_ip: str):
 
     with c1:
         st.markdown(f'<h4 class="cyber-font">AUTOMATED PLAYBOOK SEQUENCER (CASE #{selected_inc_id})</h4>', unsafe_allow_html=True)
-        playbook = DashboardDataService.get_playbook_workflow(selected_inc_id)
+        playbook = DashboardDataService.get_playbook_workflow(selected_inc_id, selected_ip)
 
         phases = playbook.get('phases', [
             {
