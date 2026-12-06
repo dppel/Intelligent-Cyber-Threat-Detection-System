@@ -1,0 +1,5 @@
+timestamp,event_id,user_id,source_ip,login_status,device_id,failure_reason,location
+2026-05-23 17:00:00,LGN-201,admin,192.168.1.185,Failed,DEV-10,Password,GR
+2026-05-23 17:01:00,LGN-202,admin,192.168.1.185,Failed,DEV-10,Password,GR
+2026-05-23 17:02:00,LGN-203,admin,192.168.1.185,Failed,DEV-10,Password,GR
+2026-05-23 17:03:00,LGN-204,admin,192.168.1.185,Success,DEV-10,N/A,GR

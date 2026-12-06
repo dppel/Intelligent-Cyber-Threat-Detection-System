@@ -1,0 +1,42 @@
+# Python virtual environment & caches
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Environment variables & secrets
+.env
+**/.env
+*.env.local
+
+# Local databases & runtime logs
+*.db
+*.sqlite
+*.sqlite3
+*.log
+logs/
+backend/logs/
+
+# Data directories (raw logs and processed tables should not be committed to Git)
+data/raw/
+data/processed/
+backend/data/raw/
+backend/data/processed/
+
+# Reports and temporary outputs
+reports/*.txt
+reports/*.csv
+backend/reports/*.pdf
+backend/reports/*.html
+
+# Flutter build & ephemeral artifacts (exceeds GitHub 100MB limit)
+frontend/build/
+frontend/.dart_tool/
+frontend/windows/flutter/ephemeral/
+frontend/linux/flutter/ephemeral/
+frontend/macos/Flutter/ephemeral/
+frontend/.flutter-plugins
+frontend/.flutter-plugins-dependencies
