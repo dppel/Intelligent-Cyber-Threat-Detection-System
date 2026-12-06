@@ -1,57 +1,34 @@
-# Contributing to Intelligent Cyber Threat Detection System
+# Contributing
 
-Thank you for your interest in contributing to the **Intelligent Cyber Threat Detection System**! This monorepository hosts a production-grade, portfolio-ready SOC monitoring platform combining AI anomaly models with traditional signature engines.
+Guidelines for contributing to the Intelligent Cyber Threat Detection System.
 
-Please follow these guidelines to ensure smooth integration and maintainable production standards.
+## Code Standards
 
----
+1. **Separation of Concerns**: Keep FastAPI routes, business logic services, ML modules, and database models decoupled.
+2. **Type Hints**: Use explicit type annotations for new Python functions and methods.
+3. **Pydantic v2**: Use Pydantic v2 syntax (`model_config = ConfigDict(...)`) instead of deprecated v1 `class Config`.
+4. **Timezone-Aware Datetimes**: Use `datetime.now(timezone.utc)` instead of `datetime.utcnow()`.
+5. **Formatting**: Follow PEP 8 conventions.
 
-## 🏛️ Code Standards & Clean Architecture
+## Testing
 
-1. **Decoupled Repositories & Services**: Maintain strict separation of concerns. Do not import FastAPI router specifics into analytical services, or storage models into core processing layers.
-2. **Type Annotations**: All new Python functions must utilize explicit type hints (e.g. `from typing import Dict, Any, List, Optional`).
-3. **Pydantic V2 Usage**: Align all data models and API schemas with Pydantic V2 definitions. Avoid deprecated V1 `class Config` layouts, preferring `model_config = ConfigDict(...)`.
-4. **Timezone Awareness**: Always utilize timezone-aware datetimes when storing or serializing timestamps (e.g. `datetime.now(timezone.utc)`). Avoid `datetime.utcnow()` as it has been deprecated.
+Backend tests use `pytest` with an isolated in-memory SQLite database.
 
----
+```powershell
+cd backend
+$env:PYTHONPATH=".;.."
+pytest tests/ -v
+```
 
-## 🧪 Testing Guidelines
+All tests should pass before opening a pull request.
 
-We utilize **pytest** for our comprehensive verification integration suite. All tests execute using an isolated in-memory SQLite database context to guarantee clean boundaries.
+## Dashboard Conventions
 
-### Executing the Backend Tests:
-To verify changes:
-1. Navigate to the backend folder:
-   ```bash
-   cd backend
-   ```
-2. Set the python path environment parameter:
-   ```bash
-   $env:PYTHONPATH=".;.."
-   ```
-3. Run the full pytest integration suite:
-   ```bash
-   ..\.venv\Scripts\pytest -v
-   ```
+- Dashboard modules live under `dashboard/components/` and use shared theme helpers from `dashboard/theme.py`.
+- Data access goes through `dashboard/data_service.py` rather than querying SQLAlchemy models directly inside UI components.
 
-All tests **must pass with zero failures and zero warning cascades** before proposing merge requests.
+## Pull Request Checklist
 
----
-
-## 🎨 UI/UX Styling Conventions
-
-Our Flutter dashboard is designed using a stunning, highly premium **cyberpunk-themed visual layout**:
-- **Harmonious HSL Colors**: Use a dark slate background (`0xFF090D16`), deep Navy panels (`0xFF131B2E`), glowing neon accent highlights, and thin border borders (`0xFF1E293B`).
-- **Modern Typography**: Use Outfit and Orbitron fonts imported from Google Fonts for digital instrumentation styling.
-- **Micro-Animations & Feedback**: Hover interactions, glassmorphism containers, and rotating loader sync states must feel responsive and tactile.
-
----
-
-## 🚀 Pull Request Checklist
-
-Before submitting a PR:
-- [ ] Code is formatted cleanly and adheres to PEP 8 standards.
-- [ ] All Pydantic V2 deprecations are cleared.
-- [ ] No timezone-naive warnings are emitted.
-- [ ] The full automated test suite passes perfectly.
-- [ ] Documentation is updated in `/docs` to reflect your enhancements.
+- [ ] Code follows PEP 8 and includes type hints.
+- [ ] Backend test suite (`pytest tests/ -v`) passes.
+- [ ] Relevant documentation in `README.md` or `docs/` is updated.
