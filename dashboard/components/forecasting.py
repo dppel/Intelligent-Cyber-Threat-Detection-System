@@ -60,7 +60,7 @@ def render_forecasting_tab(selected_ip: str):
         projections = forecast.get('hourly_projections', [])
 
         if projections:
-            times = [p.get('time', f"+{idx*4}h")[-8:-3] if 'T' in p.get('time', '') else f"+{(idx+1)*4}h" for idx, p in enumerate(projections)]
+            times = [f"+{(idx + 1) * 4}h" for idx in range(len(projections))]
             volumes = [p.get('projected_cumulative_anomalies', 0.0) for p in projections]
             probs = [p.get('escalation_probability', 0.0) * 100.0 for p in projections]
 
@@ -82,7 +82,7 @@ def render_forecasting_tab(selected_ip: str):
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(17, 24, 39, 0.5)",
                 font=dict(color=COLOR_TEXT),
-                xaxis=dict(title="Forecasting Horizon", gridcolor=COLOR_BORDER),
+                xaxis=dict(title="Forecasting Horizon", type="category", gridcolor=COLOR_BORDER),
                 yaxis=dict(title="Projected Volume", gridcolor=COLOR_BORDER),
                 height=320,
                 margin=dict(l=20, r=20, t=20, b=20)
@@ -96,7 +96,11 @@ def render_forecasting_tab(selected_ip: str):
         curve_points = adaptive.get('risk_progression_curve', [])
 
         if curve_points:
-            curve_times = [pt.get('timestamp', f"-{idx*6}h")[-8:-3] if 'T' in pt.get('timestamp', '') else f"-{(3-idx)*6}h" for idx, pt in enumerate(curve_points)]
+            total_pts = len(curve_points)
+            curve_times = [
+                "Now" if idx == total_pts - 1 else f"-{(total_pts - 1 - idx) * 6}h"
+                for idx in range(total_pts)
+            ]
             curve_scores = [pt.get('simulated_threat_score', 0.0) for pt in curve_points]
 
             fig_curve = go.Figure()
@@ -115,7 +119,7 @@ def render_forecasting_tab(selected_ip: str):
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(17, 24, 39, 0.5)",
                 font=dict(color=COLOR_TEXT),
-                xaxis=dict(title="Historical Progression", gridcolor=COLOR_BORDER),
+                xaxis=dict(title="Historical Progression", type="category", gridcolor=COLOR_BORDER),
                 yaxis=dict(title="Risk Score", range=[0, 100], gridcolor=COLOR_BORDER),
                 height=320,
                 margin=dict(l=20, r=20, t=20, b=20)
